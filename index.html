@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QR Generator Pro</title>
+    <style>
+        :root {
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --white: #ffffff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: var(--bg-gradient);
+            padding: 20px;
+        }
+
+        .container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 2.5rem;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
+        }
+
+        h1 {
+            color: #1f2937;
+            margin-bottom: 1.5rem;
+            font-size: 1.8rem;
+        }
+
+        /* Поле вводу */
+        .input-group {
+            width: 100%;
+            margin-bottom: 1.2rem;
+            display: block; /* Гарантуємо видимість */
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 14px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            font-size: 1rem;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+
+            input[type="text"]:focus {
+                border-color: var(--primary-color);
+            }
+
+        /* Панель вибору кольорів */
+        .controls {
+            display: flex;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 1.5rem;
+            background: #f9fafb;
+            padding: 15px;
+            border-radius: 12px;
+        }
+
+        .color-picker {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            flex: 1;
+        }
+
+            .color-picker label {
+                font-size: 0.75rem;
+                font-weight: 600;
+                color: #4b5563;
+                margin-bottom: 8px;
+                text-transform: uppercase;
+            }
+
+        input[type="color"] {
+            -webkit-appearance: none;
+            border: none;
+            width: 100%;
+            height: 40px;
+            cursor: pointer;
+            background: none;
+        }
+
+        /* Кнопки */
+        button {
+            width: 100%;
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 14px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+            button:hover {
+                background-color: var(--primary-hover);
+                transform: translateY(-1px);
+            }
+
+            button:active {
+                transform: translateY(0);
+            }
+
+        .download-btn {
+            background-color: #10b981;
+            margin-top: 10px;
+        }
+
+            .download-btn:hover {
+                background-color: #059669;
+            }
+
+        /* Результат */
+        #qr-result {
+            margin-top: 2rem;
+            display: none; /* З'являється після генерації */
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        #qr-image {
+            max-width: 200px;
+            padding: 10px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .loader {
+            display: none;
+            width: 35px;
+            height: 35px;
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid var(--primary-color);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+
+        @keyframes spin {
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>QR Generator Pro</h1>
+
+        <div class="input-group">
+            <input type="text" id="qr-input" placeholder="Enter URL or text here..." autocomplete="off">
+        </div>
+
+        <div class="controls">
+            <div class="color-picker">
+                <label>QR Color</label>
+                <input type="color" id="fg-color" value="#000000">
+            </div>
+            <div class="color-picker">
+                <label>Background</label>
+                <input type="color" id="bg-color" value="#ffffff">
+            </div>
+        </div>
+
+        <button onclick="generateQR()">Generate QR Code</button>
+
+        <div id="loader" class="loader"></div>
+
+        <div id="qr-result">
+            <img src="" id="qr-image" alt="QR Code">
+            <button class="download-btn" onclick="downloadQR()">Download Image</button>
+        </div>
+    </div>
+
+    <script>
+        function generateQR() {
+            const input = document.getElementById('qr-input').value.trim();
+            const fgColor = document.getElementById('fg-color').value.replace('#', '');
+            const bgColor = document.getElementById('bg-color').value.replace('#', '');
+
+            const resultBox = document.getElementById('qr-result');
+            const qrImage = document.getElementById('qr-image');
+            const loader = document.getElementById('loader');
+
+            if (!input) {
+                alert('Please enter some text or a URL!');
+                return;
+            }
+
+            // Reset and show loader
+            resultBox.style.display = 'none';
+            loader.style.display = 'block';
+
+            // Construct API URL
+            const apiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${encodeURIComponent(input)}&color=${fgColor}&bgcolor=${bgColor}`;
+
+            // Load image
+            qrImage.onload = () => {
+                loader.style.display = 'none';
+                resultBox.style.display = 'flex';
+            };
+
+            qrImage.onerror = () => {
+                loader.style.display = 'none';
+                alert('Failed to generate QR. Please try again.');
+            };
+
+            qrImage.src = apiUrl;
+        }
+
+        async function downloadQR() {
+            const qrImage = document.getElementById('qr-image');
+            try {
+                const response = await fetch(qrImage.src);
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'qrcode.png';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+            } catch (error) {
+                window.open(qrImage.src, '_blank');
+            }
+        }
+
+        // Allow pressing Enter to generate
+        document.getElementById('qr-input').addEventListener('keypress', function (e) {
+            if (e.key === 'Enter') {
+                generateQR();
+            }
+        });
+    </script>
+</body>
+</html>
